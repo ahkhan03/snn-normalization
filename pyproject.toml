@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "snn-norm"
+version = "0.1.0"
+description = "Homeostatic normalization layers for artificial and spiking neural networks"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Ameer H. Khan", email = "ahkhan@tzu.edu.hk" },
+    { name = "Ahsan Khan", email = "ahsankhan@hkbu.edu.hk" },
+]
+keywords = [
+    "spiking neural network",
+    "normalization",
+    "homeostatic plasticity",
+    "batch normalization",
+    "pytorch",
+    "neuromorphic",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "torch>=2.0",
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+examples = [
+    "torchvision>=0.15",
+    "snntorch>=0.9",
+    "tqdm>=4.60",
+]
+
+[project.urls]
+Homepage = "https://github.com/ahkhan03/snn-normalization"
+Issues   = "https://github.com/ahkhan03/snn-normalization/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
