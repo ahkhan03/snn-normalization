@@ -10,8 +10,8 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "Apache-2.0" }
 authors = [
-    { name = "Ameer H. Khan", email = "ahkhan@tzc.edu.cn" },
-    { name = "Ahsan Khan", email = "ahsankhan@hkbu.edu.hk" },
+    { name = "Anonymous Author 1" },
+    { name = "Anonymous Author 2" },
 ]
 keywords = [
     "spiking neural network",
@@ -44,9 +44,7 @@ examples = [
     "tqdm>=4.60",
 ]
 
-[project.urls]
-Homepage = "https://github.com/ahkhan03/snn-normalization"
-Issues   = "https://github.com/ahkhan03/snn-normalization/issues"
+# [project.urls] — withheld for anonymous peer review
 
 [tool.setuptools.packages.find]
 where = ["src"]

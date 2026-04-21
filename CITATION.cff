@@ -1,16 +1,8 @@
 cff-version: 1.2.0
-message: "If you use this code, please cite the accompanying paper."
+message: "If you use this code, please cite the accompanying paper (full citation withheld for anonymous peer review)."
 title: "snn-normalization: Homeostatic normalization layers for artificial and spiking neural networks"
 authors:
-  - family-names: "Khan"
-    given-names: "Ameer Hamza"
-    affiliation: "School of Artificial Intelligence, Taizhou University, China"
-    orcid: "https://orcid.org/0000-0002-5367-5277"
-  - family-names: "Khan"
-    given-names: "Ahsan"
-    affiliation: "Academy of Wellness and Human Development, Hong Kong Baptist University, Hong Kong"
-    orcid: "https://orcid.org/0000-0001-8133-9839"
-repository-code: "https://github.com/ahkhan03/snn-normalization"
+  - name: "Anonymous Authors (withheld for peer review)"
 license: Apache-2.0
 version: "0.1.0"
 date-released: "2026-04-20"

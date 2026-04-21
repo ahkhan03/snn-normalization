@@ -49,7 +49,8 @@ hyperparameters; see `examples/` for the training scripts used here.
 ## Install
 
 ```bash
-git clone https://github.com/ahkhan03/snn-normalization
+# Repository URL is withheld for anonymous peer review.
+# Download the code archive from the anonymous review mirror, then:
 cd snn-normalization
 pip install -e .                 # core layers only
 pip install -e '.[examples]'     # adds torchvision + snnTorch + tqdm for the example scripts
@@ -165,5 +166,4 @@ Apache License 2.0. See [LICENSE](LICENSE).
 
 ## Authors
 
-- **Ameer H. Khan** — School of Artificial Intelligence, Taizhou University, China. ORCID: [`0000-0002-5367-5277`](https://orcid.org/0000-0002-5367-5277)
-- **Ahsan Khan** — Academy of Wellness and Human Development, Hong Kong Baptist University, Hong Kong. ORCID: [`0000-0001-8133-9839`](https://orcid.org/0000-0001-8133-9839) (corresponding author)
+Author names, affiliations, and ORCID identifiers are withheld for the duration of double-anonymized peer review. They will be published in the final camera-ready version upon acceptance.
