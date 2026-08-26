@@ -34,8 +34,13 @@ at inference time.
 
 Removing normalization costs about three percentage points of accuracy in a
 conventional CNN. Removing it from the same architecture trained with LIF
-neurons causes a 76-point collapse to chance. The asymmetry is roughly 22x;
-the homeostatic layers recover full trainability in the spiking regime.
+neurons, under the paper's configuration (default initialization, T=25,
+30-epoch Adam), leaves the network at random chance; the paper's revision
+experiments show this failure is conditional rather than universal
+(unnormalized training is possible under specific initialization-and-leak
+combinations, and stays below the normalized networks at matched settings),
+while the homeostatic layers train reliably across the whole tested grid
+with no initialization tuning.
 
 | Architecture | No norm | Standard norm | Homeostatic |
 | --- | :---: | :---: | :---: |
@@ -44,7 +49,8 @@ the homeostatic layers recover full trainability in the spiking regime.
 | Dependency gap           | **3.49 pp** | -- | **76.20 pp** |
 
 Numbers are best test accuracy over three seeds, 30 epochs, default
-hyperparameters; see `examples/` for the training scripts used here.
+hyperparameters; see `examples/` for the training scripts used here and
+[CHANGELOG.md](CHANGELOG.md) for the 2026-08 training-path fidelity fix.
 
 ## Install
 

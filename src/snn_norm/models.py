@@ -241,34 +241,48 @@ class SNNCNN(nn.Module):
             else:
                 lif_layer.init_leaky()
 
+        # NOTE (2026-08 fidelity fix): each LIF must be invoked EXACTLY ONCE per
+        # timestep. The previous `lif(cur)[0] if isinstance(lif(cur), tuple)
+        # else lif(cur)` pattern evaluated the call twice, and snnTorch layers
+        # with init_hidden=True advance their membrane state on every call —
+        # so hidden layers integrated each input twice per timestep, giving this
+        # repo hotter dynamics than the paper's pipeline. Do not reintroduce
+        # the ternary-with-two-calls pattern.
+        def _once(lif_layer: nn.Module, cur: torch.Tensor) -> torch.Tensor:
+            out = lif_layer(cur)
+            return out[0] if isinstance(out, tuple) else out
+
         mem_sum: torch.Tensor = torch.zeros(1, device=x.device)  # broadcast-safe scalar init
         for t in range(self.num_steps):
             cur = self._apply_norm(self.conv1(x), self.norm1, t)
-            spk = self.lif1(cur)[0] if isinstance(self.lif1(cur), tuple) else self.lif1(cur)
+            spk = _once(self.lif1, cur)
             cur = self._apply_norm(self.conv2(spk), self.norm2, t)
-            spk = self.lif2(cur)[0] if isinstance(self.lif2(cur), tuple) else self.lif2(cur)
+            spk = _once(self.lif2, cur)
             spk = self.pool1(spk)
 
             cur = self._apply_norm(self.conv3(spk), self.norm3, t)
-            spk = self.lif3(cur)[0] if isinstance(self.lif3(cur), tuple) else self.lif3(cur)
+            spk = _once(self.lif3, cur)
             cur = self._apply_norm(self.conv4(spk), self.norm4, t)
-            spk = self.lif4(cur)[0] if isinstance(self.lif4(cur), tuple) else self.lif4(cur)
+            spk = _once(self.lif4, cur)
             spk = self.pool2(spk)
 
             cur = self._apply_norm(self.conv5(spk), self.norm5, t)
-            spk = self.lif5(cur)[0] if isinstance(self.lif5(cur), tuple) else self.lif5(cur)
+            spk = _once(self.lif5, cur)
             cur = self._apply_norm(self.conv6(spk), self.norm6, t)
-            spk = self.lif6(cur)[0] if isinstance(self.lif6(cur), tuple) else self.lif6(cur)
+            spk = _once(self.lif6, cur)
             spk = self.pool3(spk)
 
             cur = self.fc1(spk.view(spk.size(0), -1))
             cur = self._apply_norm(cur, self.norm7, t)
-            spk = self.lif7(cur)[0] if isinstance(self.lif7(cur), tuple) else self.lif7(cur)
+            spk = _once(self.lif7, cur)
 
             cur = self.fc2(spk)
             _spk_out, mem_out, *_ = self.lif_out(cur)
             mem_sum = mem_sum + mem_out
 
+        # Time-averaged membrane readout — identical to the paper pipeline
+        # (analysis/utils/models.py returns mem_sum / num_steps; its docstring
+        # says "summed", which is wrong — trust the return statement).
         return mem_sum / self.num_steps
 
     def temporal_smoothness_loss(self) -> torch.Tensor:

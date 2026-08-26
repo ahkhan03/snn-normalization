@@ -6,12 +6,18 @@ Example runs:
     python examples/train_snn_cifar10.py --norm bntt        --epochs 30
     python examples/train_snn_cifar10.py --norm none        --epochs 5
 
-The paper's headline SNN comparison (Table II) uses:
+The paper's headline SNN comparison uses:
     norm in {none, bntt, homeostatic}
-    num_steps = 25, epochs = 30, batch = 64, Adam lr=5e-4
-and reports best test accuracy across 3 seeds. With --norm none the network
-collapses to ~10% (chance) within the first epoch — the spike-death finding
-that motivates the paper.
+    num_steps = 25, beta = 0.5, epochs = 30, batch = 128, Adam lr=5e-4
+    weight decay 1e-5 on conv/fc weights only, gradient-norm clipping at 1.0
+and this script's defaults now mirror that training path exactly (2026-08
+fidelity fix; earlier releases differed in LIF stepping — each hidden LIF was
+invoked twice per timestep — and in beta, batch size, data normalization,
+weight decay, and gradient clipping; see CHANGELOG in the README). Under the
+paper configuration the unnormalized network suffers
+initialization-time spike death (silent from ~layer 3) and does not train;
+sensitivity of that collapse to learning rate, membrane leak, and weight-scale
+at init is characterized in the paper's revision experiments.
 
 This script requires snnTorch:
     pip install 'snn-norm[examples]'
@@ -35,7 +41,7 @@ from snn_norm import SNNCNN
 
 def build_loaders(data_dir: str, batch: int) -> tuple[DataLoader, DataLoader]:
     mean = (0.4914, 0.4822, 0.4465)
-    std = (0.2470, 0.2435, 0.2616)
+    std = (0.2023, 0.1994, 0.2010)   # paper pipeline's values (fidelity fix)
     train_tf = T.Compose([
         T.RandomCrop(32, padding=4),
         T.RandomHorizontalFlip(),
@@ -67,8 +73,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--norm", choices=["none", "bntt", "homeostatic"], default="homeostatic")
     parser.add_argument("--num-steps", type=int, default=25)
+    parser.add_argument("--beta", type=float, default=0.5,
+                        help="LIF membrane decay; 0.5 is the paper's setting.")
     parser.add_argument("--epochs", type=int, default=30)
-    parser.add_argument("--batch", type=int, default=64)
+    parser.add_argument("--batch", type=int, default=128)
     parser.add_argument("--lr", type=float, default=5e-4)
     parser.add_argument("--smoothness-weight", type=float, default=1e-3,
                         help="Weight on the temporal-smoothness regularizer (only used for --norm homeostatic).")
@@ -86,9 +94,20 @@ def main() -> None:
 
     train_loader, test_loader = build_loaders(args.data_dir, args.batch)
 
-    model = SNNCNN(num_classes=10, norm=args.norm, num_steps=args.num_steps).to(device)
-    opt = torch.optim.Adam(model.parameters(), lr=args.lr)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs)
+    model = SNNCNN(num_classes=10, norm=args.norm, num_steps=args.num_steps,
+                   beta=args.beta).to(device)
+    # Mirror the paper's optimizer: weight decay 1e-5 on conv/fc weights only
+    # (normalization parameters and biases decay-free), cosine to lr/50.
+    decay, no_decay = [], []
+    for name, p in model.named_parameters():
+        if not p.requires_grad:
+            continue
+        (no_decay if ("norm" in name or "bias" in name) else decay).append(p)
+    opt = torch.optim.Adam(
+        [{"params": decay, "weight_decay": 1e-5},
+         {"params": no_decay, "weight_decay": 0.0}], lr=args.lr)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(
+        opt, T_max=args.epochs, eta_min=args.lr * 0.02)
     criterion = nn.CrossEntropyLoss()
 
     best_acc = 0.0
@@ -104,6 +123,7 @@ def main() -> None:
                 loss = loss + args.smoothness_weight * model.temporal_smoothness_loss()
             opt.zero_grad(set_to_none=True)
             loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             opt.step()
             running += loss.item() * y.size(0)
         sched.step()
